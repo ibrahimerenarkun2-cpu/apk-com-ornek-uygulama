@@ -19,3 +19,12 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "v${{ github.run_number }}" app.apk --title "APK v${{ github.run_number }}" --notes "Otomatik derleme"
+      - name: APK dalina yukle
+        run: |
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          git checkout --orphan apk
+          git rm -rf . -q
+          git add app.apk
+          git commit -m apk -q
+          git push -f origin apk
