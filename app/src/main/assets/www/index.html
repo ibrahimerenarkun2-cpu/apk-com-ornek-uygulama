@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Yılan Oyunu</title>
+<style>
+:root{--bg:#0e1020;--card:#171a30;--tx:#eceefb;--ac:#5b5bf0;--ok:#22c58b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px}
+.top{display:flex;gap:10px;width:min(92vw,70vh)}
+.top div{flex:1;background:var(--card);border-radius:12px;padding:8px;text-align:center;font-size:13px;color:#9aa1c4}
+.top b{display:block;font-size:22px;color:var(--tx)}
+canvas{width:min(92vw,70vh);height:min(92vw,70vh);background:#10142a;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px}
+.pad button{border:0;border-radius:14px;background:var(--card);color:var(--tx);font-size:22px}
+.pad button:active{background:var(--ac)}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+#msg{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,12,28,.82);text-align:center}
+#msg h2{margin:0;font-size:28px}
+#msg button{border:0;border-radius:14px;padding:14px 30px;font:600 17px inherit;color:#fff;background:linear-gradient(135deg,#5b5bf0,#8a5cf6)}
+@media(max-height:560px){.pad{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+<div>Skor<b id="sc">0</b></div>
+<div>En yüksek<b id="hs">0</b></div>
+</div>
+<canvas id="c" width="400" height="400"></canvas>
+<div class="pad">
+<button class="u" data-d="u">▲</button>
+<button class="l" data-d="l">◀</button>
+<button class="d" data-d="d">▼</button>
+<button class="r" data-d="r">▶</button>
+</div>
+<div id="msg"><h2>🐍 Yılan Oyunu</h2><p id="mt">Kaydırarak veya tuşlarla yönlendir</p><button id="go">Başla</button></div>
+
+<script>
+const N=20,S=400/N,cv=document.getElementById('c'),x=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let snake,dir,next,food,score,timer,speed,hs=0;
+try{hs=+localStorage.getItem('yilan_hs')||0}catch(e){}
+$('hs').textContent=hs;
+
+function reset(){
+  snake=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+  dir=next={x:1,y:0};score=0;speed=140;
+  $('sc').textContent=0;place();
+}
+function place(){
+  do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}
+  while(snake.some(s=>s.x===food.x&&s.y===food.y));
+}
+function start(){
+  reset();$('msg').style.display='none';
+  clearInterval(timer);timer=setInterval(tick,speed);draw();
+}
+function over(){
+  clearInterval(timer);
+  if(score>hs){hs=score;$('hs').textContent=hs;try{localStorage.setItem('yilan_hs',hs)}catch(e){}}
+  $('msg').querySelector('h2').textContent='Oyun bitti';
+  $('mt').textContent='Skorun: '+score;
+  $('go').textContent='Tekrar oyna';
+  $('msg').style.display='flex';
+  if(navigator.vibrate)navigator.vibrate(120);
+}
+function tick(){
+  dir=next;
+  const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N||snake.some(s=>s.x===h.x&&s.y===h.y))return over();
+  snake.unshift(h);
+  if(h.x===food.x&&h.y===food.y){
+    score++;$('sc').textContent=score;place();
+    if(score%4===0&&speed>70){speed-=10;clearInterval(timer);timer=setInterval(tick,speed)}
+  }else snake.pop();
+  draw();
+}
+function draw(){
+  x.fillStyle='#10142a';x.fillRect(0,0,400,400);
+  x.fillStyle='rgba(255,255,255,.03)';
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)if((i+j)%2)x.fillRect(i*S,j*S,S,S);
+  x.fillStyle='#ff5d73';x.beginPath();x.arc(food.x*S+S/2,food.y*S+S/2,S/2-2,0,7);x.fill();
+  snake.forEach((s,i)=>{
+    x.fillStyle=i?'#22c58b':'#5bf0b0';
+    x.beginPath();x.roundRect(s.x*S+1,s.y*S+1,S-2,S-2,6);x.fill();
+  });
+}
+function turn(d){
+  const m={u:{x:0,y:-1},d:{x:0,y:1},l:{x:-1,y:0},r:{x:1,y:0}}[d];
+  if(m&&!(m.x===-dir.x&&m.y===-dir.y))next=m;
+}
+document.querySelectorAll('.pad button').forEach(b=>b.onclick=()=>turn(b.dataset.d));
+addEventListener('keydown',e=>{
+  const k={ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r'}[e.key];
+  if(k){turn(k);e.preventDefault()}
+});
+let t0=null;
+addEventListener('touchstart',e=>{t0=e.touches[0]},{passive:true});
+addEventListener('touchend',e=>{
+  if(!t0)return;
+  const t=e.changedTouches[0],dx=t.clientX-t0.clientX,dy=t.clientY-t0.clientY;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>24)turn(Math.abs(dx)>Math.abs(dy)?(dx>0?'r':'l'):(dy>0?'d':'u'));
+  t0=null;
+});
+$('go').onclick=start;
+reset();draw();
+</script>
+</body>
+</html>
