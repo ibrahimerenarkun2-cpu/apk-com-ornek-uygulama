@@ -4,7 +4,7 @@ public class MainActivity extends Activity{
  WebView w;
  ValueCallback<Uri[]> fc;
  @Override protected void onCreate(Bundle b){super.onCreate(b);
-  getWindow().setStatusBarColor(Color.parseColor("#000000"));
+  getWindow().setStatusBarColor(Color.parseColor("#ffff00"));
   w=new WebView(this);setContentView(w);
   WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
   w.setWebViewClient(new WebViewClient());w.setWebChromeClient(new WebChromeClient(){
